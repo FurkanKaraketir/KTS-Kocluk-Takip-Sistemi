@@ -1,5 +1,7 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.annotation.SuppressLint
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
@@ -54,7 +56,7 @@ class PreviousRatingsActivity : AppCompatActivity() {
                     if (degerlendirmeler != null) {
                         ratingsList.clear()
                         for (degerlendirme in degerlendirmeler) {
-                            val yildizSayisi = degerlendirme.get("yildizSayisi").toString().toInt()
+                            val yildizSayisi = SchemaV2.toNum(degerlendirme.get("yildizSayisi")).toInt()
                             val date = degerlendirme.get("degerlendirmeDate") as Timestamp
                             val currentRating = Rating(yildizSayisi, date)
                             ratingsList.add(currentRating)
@@ -72,7 +74,7 @@ class PreviousRatingsActivity : AppCompatActivity() {
                     if (degerlendirmeler != null) {
                         ratingsList.clear()
                         for (degerlendirme in degerlendirmeler) {
-                            val yildizSayisi = degerlendirme.get("yildizSayisi").toString().toInt()
+                            val yildizSayisi = SchemaV2.toNum(degerlendirme.get("yildizSayisi")).toInt()
                             val date = degerlendirme.get("degerlendirmeDate") as Timestamp
                             val currentRating = Rating(yildizSayisi, date)
                             ratingsList.add(currentRating)

@@ -642,60 +642,60 @@ private fun writeLegacySubjectExcelRow(
     for (study in studies) {
         when (study.get("dersAdi")) {
             "Biyoloji" -> {
-                biyoSure += study.get("toplamCalisma").toString().toInt()
-                biyoSoru += study.get("çözülenSoru").toString().toInt()
+                biyoSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                biyoSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Coğrafya" -> {
-                cografyaSure += study.get("toplamCalisma").toString().toInt()
-                cografyaSoru += study.get("çözülenSoru").toString().toInt()
+                cografyaSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                cografyaSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Din" -> {
-                dinSure += study.get("toplamCalisma").toString().toInt()
-                dinSoru += study.get("çözülenSoru").toString().toInt()
+                dinSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                dinSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Diğer" -> {
-                digerSure += study.get("toplamCalisma").toString().toInt()
-                digerSoru += study.get("çözülenSoru").toString().toInt()
+                digerSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                digerSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Felsefe" -> {
-                felsefeSure += study.get("toplamCalisma").toString().toInt()
-                felsefeSoru += study.get("çözülenSoru").toString().toInt()
+                felsefeSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                felsefeSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Fizik" -> {
-                fizikSure += study.get("toplamCalisma").toString().toInt()
-                fizikSoru += study.get("çözülenSoru").toString().toInt()
+                fizikSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                fizikSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Geometri" -> {
-                geometriSure += study.get("toplamCalisma").toString().toInt()
-                geometriSoru += study.get("çözülenSoru").toString().toInt()
+                geometriSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                geometriSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Kimya" -> {
-                kimyaSure += study.get("toplamCalisma").toString().toInt()
-                kimyaSoru += study.get("çözülenSoru").toString().toInt()
+                kimyaSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                kimyaSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Matematik" -> {
-                matSure += study.get("toplamCalisma").toString().toInt()
-                matSoru += study.get("çözülenSoru").toString().toInt()
+                matSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                matSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Paragraf" -> {
-                paragrafSure += study.get("toplamCalisma").toString().toInt()
-                paragrafSoru += study.get("çözülenSoru").toString().toInt()
+                paragrafSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                paragrafSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Problem" -> {
-                problemSure += study.get("toplamCalisma").toString().toInt()
-                problemSoru += study.get("çözülenSoru").toString().toInt()
+                problemSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                problemSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Tarih" -> {
-                tarihSure += study.get("toplamCalisma").toString().toInt()
-                tarihSoru += study.get("çözülenSoru").toString().toInt()
+                tarihSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                tarihSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
             "Türkçe-Edebiyat" -> {
-                turkceSure += study.get("toplamCalisma").toString().toInt()
-                turkceSoru += study.get("çözülenSoru").toString().toInt()
+                turkceSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+                turkceSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
             }
         }
-        ogrenciToplamSure += study.get("toplamCalisma").toString().toInt()
-        ogrenciToplamSoru += study.get("çözülenSoru").toString().toInt()
+        ogrenciToplamSure += SchemaV2.toNum(study.get("toplamCalisma")).toInt()
+        ogrenciToplamSoru += SchemaV2.toNum(study.get("çözülenSoru")).toInt()
     }
 
     CellUtil.createCell(row, 1, matSure.toString())

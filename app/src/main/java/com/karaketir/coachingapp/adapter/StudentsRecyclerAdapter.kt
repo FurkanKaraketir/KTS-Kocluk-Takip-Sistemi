@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp.adapter
 
+import com.karaketir.coachingapp.services.ProfileWriter
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
@@ -138,9 +139,9 @@ class StudentsRecyclerAdapter(
                 setTitle("Öğrenci Çıkar")
                 setMessage("${student.studentName} Öğrencisini Koçluğunuzdan Çıkarmak İstediğinizden Emin misiniz?")
                 setPositiveButton("ÇIKAR") { _, _ ->
-                    adapter.db.collection("School").document(adapter.kurumKodu.toString())
-                        .collection("Student").document(student.id).update("teacher", "")
-                    adapter.db.collection("User").document(student.id).update("teacher", "")
+                    ProfileWriter.update(
+                        adapter.db, adapter.kurumKodu.toString(), "Student", student.id, mapOf("teacher" to ""),
+                    )
                 }
                 setNegativeButton("İPTAL", null)
                 show()

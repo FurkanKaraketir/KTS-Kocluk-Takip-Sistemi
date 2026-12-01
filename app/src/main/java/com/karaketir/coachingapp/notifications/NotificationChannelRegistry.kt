@@ -3,14 +3,11 @@ package com.karaketir.coachingapp.notifications
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.os.Build
 import com.karaketir.coachingapp.R
 
 object NotificationChannelRegistry {
 
     fun ensureCreated(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channels = listOf(
             channel(

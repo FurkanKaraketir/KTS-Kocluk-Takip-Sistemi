@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Calendar
 import java.util.UUID
+import com.karaketir.coachingapp.services.StudyWriter
 
 @Suppress("UNCHECKED_CAST")
 class EnterDutyActivity : AppCompatActivity() {
@@ -86,7 +87,6 @@ class EnterDutyActivity : AppCompatActivity() {
             setupLessonSpinner()
         }
 
-        var stopper = false
         dutySaveButton.setOnClickListener {
             dutySaveButton.isClickable = false
 
@@ -118,46 +118,56 @@ class EnterDutyActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val toplam = gorevToplamCalisma.text.toString().toInt()
-            val cozulen = gorevCozulenSoru.text.toString().toInt()
-            stopper = false
+            val toplam = gorevToplamCalisma.text.toString().toIntOrNull()
+            val cozulen = gorevCozulenSoru.text.toString().toIntOrNull()
+            if (toplam == null || toplam < 0) {
+                gorevToplamCalisma.error = "Geçerli bir sayı girin"
+                dutySaveButton.isClickable = true
+                return@setOnClickListener
+            }
+            if (cozulen == null || cozulen < 0) {
+                gorevCozulenSoru.error = "Geçerli bir sayı girin"
+                dutySaveButton.isClickable = true
+                return@setOnClickListener
+            }
 
+            // One-shot read. The old snapshot listener was never removed: after a failed save the
+            // retry ran a second listener while the first one still held the old numbers.
             dutiesCollection()
                 .applyDutyDedup(isMaarif)
-                .addSnapshotListener { value, _ ->
-                    if (stopper) return@addSnapshotListener
-                    if (value == null) return@addSnapshotListener
-
+                .get()
+                .addOnFailureListener {
+                    dutySaveButton.isClickable = true
+                    Toast.makeText(this, getString(R.string.duty_save_failed), Toast.LENGTH_SHORT).show()
+                }
+                .addOnSuccessListener { value ->
                     if (!value.isEmpty) {
-                        stopper = true
                         val existing = value.documents.first()
-                        val dutyUpdate = hashMapOf(
+                        val dutyUpdate = hashMapOf<String, Any>(
                             "eklenmeTarihi" to Timestamp.now(),
                             "toplamCalisma" to toplam,
                             "çözülenSoru" to cozulen,
                             "bitisZamani" to c.time,
                             "tamamlandi" to false,
-                        )
+                        ).apply { putAll(StudyWriter.dutyV2Fields(toplam, cozulen)) }
                         dutiesCollection().document(existing.id)
                             .update(dutyUpdate as Map<String, Any>)
                             .addOnSuccessListener {
                                 onDutySaved(isMaarif)
                             }
                             .addOnFailureListener {
-                                stopper = false
                                 dutySaveButton.isClickable = true
                                 Toast.makeText(this, getString(R.string.duty_save_failed), Toast.LENGTH_SHORT).show()
                             }
-                    } else if (!stopper) {
-                        stopper = true
+                    } else {
                         val duty = buildDutyPayload(documentID, c.time, toplam, cozulen, isMaarif)
+                            .apply { putAll(StudyWriter.dutyV2Fields(toplam, cozulen)) }
                         dutiesCollection().document(documentID)
                             .set(duty)
                             .addOnSuccessListener {
                                 onDutySaved(isMaarif)
                             }
                             .addOnFailureListener {
-                                stopper = false
                                 dutySaveButton.isClickable = true
                                 Toast.makeText(this, getString(R.string.duty_save_failed), Toast.LENGTH_SHORT).show()
                             }

@@ -1,5 +1,7 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -245,7 +247,7 @@ class ClassAllStudiesGraphActivity : AppCompatActivity() {
                             ?: doc.getString("konuAdi").orEmpty()
                         val currentValue = konuHash[label] ?: continue
                         konuHash[label] =
-                            doc.get("toplamCalisma").toString().toInt() + currentValue
+                            SchemaV2.toNum(doc.get("toplamCalisma")).toInt() + currentValue
                     }
                 } else {
                     val konular = db.collection("Lessons").document(dersAdi).collection(secilenTur)
@@ -277,7 +279,7 @@ class ClassAllStudiesGraphActivity : AppCompatActivity() {
                         val currentValue = konuHash[konuAdi] ?: continue
                         if (doc.get("toplamCalisma") != null) {
                             konuHash[konuAdi] =
-                                doc.get("toplamCalisma").toString().toInt() + currentValue
+                                SchemaV2.toNum(doc.get("toplamCalisma")).toInt() + currentValue
                         }
                     }
                 }

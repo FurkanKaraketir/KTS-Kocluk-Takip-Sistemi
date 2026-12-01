@@ -43,8 +43,12 @@ object ExcelExportHelper {
     fun needsLegacyStoragePermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
+    /**
+     * Calendar days in [start, end) — matches Firestore filters and preset ranges where
+     * [end] is midnight on the day after the last included day (e.g. "Dün" → yesterday..today).
+     */
     fun daysBetween(start: Date, end: Date): Double =
-        maxOf(((end.time - start.time) / (1000.0 * 60 * 60 * 24)) + 1, 1.0)
+        maxOf((end.time - start.time) / (1000.0 * 60 * 60 * 24), 1.0)
 
     fun buildFileName(prefix: String, vararg parts: String?): String {
         val suffix = SimpleDateFormat("dd_MM_yyyy_HH_mm_ss", Locale.getDefault()).format(Date())

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -71,44 +72,42 @@ class GoalEnterActivity : AppCompatActivity(), AdapterView.OnItemSelectedListene
                     cozulenSoru.error = null
 
 
+                    val minutes = toplamCalisma.text.toString().toIntOrNull()
+                    val questions = cozulenSoru.text.toString().toIntOrNull()
+                    if (minutes == null || minutes < 0) {
+                        toplamCalisma.error = "Geçerli bir sayı girin"
+                        return@setOnClickListener
+                    }
+                    if (questions == null || questions < 0) {
+                        cozulenSoru.error = "Geçerli bir sayı girin"
+                        return@setOnClickListener
+                    }
+                    goalSave.isClickable = false
+
                     val data = hashMapOf(
                         "dersAdi" to secilenDers,
-                        "toplamCalisma" to toplamCalisma.text.toString().toInt(),
-                        "çözülenSoru" to cozulenSoru.text.toString().toInt()
+                        "toplamCalisma" to minutes,
+                        "çözülenSoru" to questions
                     )
+                    val goals = db.collection("School").document(kurumKodu.toString())
+                        .collection("Student").document(studentID).collection("HaftalikHedefler")
 
-                    db.collection("School").document(kurumKodu.toString()).collection("Student")
-                        .document(studentID).collection("HaftalikHedefler")
-                        .whereEqualTo("dersAdi", secilenDers).addSnapshotListener { value, _ ->
-
-                            if (value != null) {
-                                if (!value.isEmpty) {
-                                    for (document in value) {
-                                        db.collection("School").document(kurumKodu.toString())
-                                            .collection("Student").document(studentID)
-                                            .collection("HaftalikHedefler").document(document.id)
-                                            .set(data).addOnSuccessListener {
-                                                finish()
-                                            }
-                                    }
-                                } else {
-                                    db.collection("School").document(kurumKodu.toString())
-                                        .collection("Student").document(studentID)
-                                        .collection("HaftalikHedefler")
-                                        .document(documentID.toString()).set(data)
-                                        .addOnSuccessListener {
-                                            finish()
-                                        }
+                    // One-shot read. The old snapshot listener was never removed, so a later edit of
+                    // the same subject re-fired it and wrote this screen's stale values back.
+                    goals.whereEqualTo("dersAdi", secilenDers).get()
+                        .addOnSuccessListener { value ->
+                            val target = value.documents.firstOrNull()?.reference
+                                ?: goals.document(documentID.toString())
+                            target.set(data)
+                                .addOnSuccessListener { finish() }
+                                .addOnFailureListener {
+                                    goalSave.isClickable = true
+                                    Toast.makeText(this, it.localizedMessage, Toast.LENGTH_SHORT).show()
                                 }
-                            } else {
-                                db.collection("School").document(kurumKodu.toString())
-                                    .collection("Student").document(studentID)
-                                    .collection("HaftalikHedefler").document(documentID.toString())
-                                    .set(data).addOnSuccessListener {
-                                        finish()
-                                    }
-                            }
-
+                        }
+                        .addOnFailureListener {
+                            goalSave.isClickable = true
+                            Toast.makeText(this, it.localizedMessage, Toast.LENGTH_SHORT).show()
                         }
 
 

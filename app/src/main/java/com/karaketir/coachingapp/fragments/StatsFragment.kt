@@ -95,7 +95,7 @@ class StatsFragment : Fragment() {
         auth = Firebase.auth
         db = Firebase.firestore
         db.collection("User").document(auth.uid.toString()).get().addOnSuccessListener {
-            kurumKodu = it["kurumKodu"].toString().toInt()
+            kurumKodu = it["kurumKodu"]?.toString()?.toIntOrNull() ?: return@addOnSuccessListener
         }
 
         _binding = FragmentStatsBinding.inflate(inflater, container, false)

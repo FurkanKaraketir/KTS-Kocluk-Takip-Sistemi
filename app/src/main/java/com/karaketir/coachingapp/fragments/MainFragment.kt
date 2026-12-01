@@ -1,5 +1,7 @@
 package com.karaketir.coachingapp.fragments
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
@@ -305,7 +307,7 @@ class MainFragment : Fragment() {
                     if (it.get("personType").toString() == "Student") {
 
                         personType = "Student"
-                        grade = it.get("grade").toString().toInt()
+                        grade = SchemaV2.toNum(it.get("grade")).toInt()
                         updateTime(grade)
                         teacher = it.get("teacher").toString()
                         dersProgramiButton.visibility = View.VISIBLE
@@ -814,7 +816,7 @@ class MainFragment : Fragment() {
             if (isBindingAvailable()) {
                 studentList.clear()
                 for (document in documents?.documents.orEmpty()) {
-                    val studentGrade = document.get("grade").toString().toInt()
+                    val studentGrade = SchemaV2.toNum(document.get("grade")).toInt()
                     val studentName = document.get("nameAndSurname").toString()
                     val teacher = document.get("teacher").toString()
                     val id = document.get("id").toString()
@@ -1052,7 +1054,7 @@ class MainFragment : Fragment() {
                     baslangicTarihi,
                     bitisTarihi,
                 )
-                val studiesByStudent = StudyQueryHelper.fetchStudiesByStudentIds(
+                val totalsByStudent = StudyQueryHelper.fetchTotalsByStudentIds(
                     db,
                     kurumKodu.toString(),
                     studentIds,
@@ -1073,10 +1075,7 @@ class MainFragment : Fragment() {
                 )
                 val reportingCount = statuses.values.count { it.hasStudyInRange }
                 val ratingCount = statuses.values.count { it.ratingStars != null }
-                var classMinutes = 0
-                for (documents in studiesByStudent.values) {
-                    classMinutes += StudyQueryHelper.totalFromDocuments(documents).minutes
-                }
+                val classMinutes = totalsByStudent.values.sumOf { it.minutes }
                 if (!isBindingAvailable() || !::recyclerViewMyStudentsRecyclerAdapter.isInitialized ||
                     generation != rowStatusLoadGeneration
                 ) {
@@ -1119,9 +1118,9 @@ class MainFragment : Fragment() {
         when (grade) {
             12, 0, 13 -> {
                 db.collection("Dates").document("date12").get().addOnSuccessListener {
-                    eventDate[Calendar.YEAR] = it.get("year").toString().toInt()
-                    eventDate[Calendar.MONTH] = it.get("month").toString().toInt() - 1
-                    eventDate[Calendar.DAY_OF_MONTH] = it.get("day").toString().toInt()
+                    eventDate[Calendar.YEAR] = SchemaV2.toNum(it.get("year")).toInt()
+                    eventDate[Calendar.MONTH] = SchemaV2.toNum(it.get("month")).toInt() - 1
+                    eventDate[Calendar.DAY_OF_MONTH] = SchemaV2.toNum(it.get("day")).toInt()
 
                     eventDate[Calendar.HOUR_OF_DAY] = 10
                     eventDate[Calendar.MINUTE] = 15
@@ -1179,9 +1178,9 @@ class MainFragment : Fragment() {
             11 -> {
                 db.collection("Dates").document("date11").get().addOnSuccessListener {
 
-                    eventDate[Calendar.YEAR] = it.get("year").toString().toInt()
-                    eventDate[Calendar.MONTH] = it.get("month").toString().toInt() - 1
-                    eventDate[Calendar.DAY_OF_MONTH] = it.get("day").toString().toInt()
+                    eventDate[Calendar.YEAR] = SchemaV2.toNum(it.get("year")).toInt()
+                    eventDate[Calendar.MONTH] = SchemaV2.toNum(it.get("month")).toInt() - 1
+                    eventDate[Calendar.DAY_OF_MONTH] = SchemaV2.toNum(it.get("day")).toInt()
 
                     eventDate[Calendar.HOUR_OF_DAY] = 10
                     eventDate[Calendar.MINUTE] = 15
@@ -1205,9 +1204,9 @@ class MainFragment : Fragment() {
             10 -> {
                 db.collection("Dates").document("date10").get().addOnSuccessListener {
 
-                    eventDate[Calendar.YEAR] = it.get("year").toString().toInt()
-                    eventDate[Calendar.MONTH] = it.get("month").toString().toInt() - 1
-                    eventDate[Calendar.DAY_OF_MONTH] = it.get("day").toString().toInt()
+                    eventDate[Calendar.YEAR] = SchemaV2.toNum(it.get("year")).toInt()
+                    eventDate[Calendar.MONTH] = SchemaV2.toNum(it.get("month")).toInt() - 1
+                    eventDate[Calendar.DAY_OF_MONTH] = SchemaV2.toNum(it.get("day")).toInt()
 
                     eventDate[Calendar.HOUR_OF_DAY] = 10
                     eventDate[Calendar.MINUTE] = 15
@@ -1230,9 +1229,9 @@ class MainFragment : Fragment() {
             9 -> {
                 db.collection("Dates").document("date9").get().addOnSuccessListener {
 
-                    eventDate[Calendar.YEAR] = it.get("year").toString().toInt()
-                    eventDate[Calendar.MONTH] = it.get("month").toString().toInt() - 1
-                    eventDate[Calendar.DAY_OF_MONTH] = it.get("day").toString().toInt()
+                    eventDate[Calendar.YEAR] = SchemaV2.toNum(it.get("year")).toInt()
+                    eventDate[Calendar.MONTH] = SchemaV2.toNum(it.get("month")).toInt() - 1
+                    eventDate[Calendar.DAY_OF_MONTH] = SchemaV2.toNum(it.get("day")).toInt()
 
                     eventDate[Calendar.HOUR_OF_DAY] = 10
                     eventDate[Calendar.MINUTE] = 15
@@ -1282,7 +1281,8 @@ class MainFragment : Fragment() {
         }
 
     private fun askForPermissions() {
-        if (mainActivity?.let {
+        // Android 10+ saves through MediaStore and needs no storage permission (it is never granted there).
+        if (ExcelExportHelper.needsLegacyStoragePermission() && mainActivity?.let {
                 ContextCompat.checkSelfPermission(
                     it, Manifest.permission.WRITE_EXTERNAL_STORAGE
                 )

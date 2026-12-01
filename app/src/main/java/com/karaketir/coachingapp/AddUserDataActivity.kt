@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.ProfileWriter
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
@@ -157,21 +158,18 @@ class AddUserDataActivity : AppCompatActivity() {
                         )
 
 
-                        db.collection("User").document(documentID).set(userData)
+                        // User + School mirror in one batch (schema v2 ProfileWriter).
+                        ProfileWriter.create(
+                            db, kurumKoduEditText.text.toString(), "Teacher", documentID, userData,
+                        )
                             .addOnSuccessListener {
-
-                                db.collection("School").document(kurumKoduEditText.text.toString())
-                                    .collection("Teacher").document(documentID).set(userData)
-                                    .addOnSuccessListener {
+                                run {
                                         Toast.makeText(this, "Kayıt Başarılı", Toast.LENGTH_SHORT)
                                             .show()
 
                                         val newIntent = Intent(this, MainActivity::class.java)
                                         startActivity(newIntent)
                                         finish()
-                                    }.addOnFailureListener {
-                                        Toast.makeText(this, "Bir Hata Oluştu", Toast.LENGTH_SHORT)
-                                            .show()
                                     }
 
                             }.addOnFailureListener {
@@ -215,13 +213,12 @@ class AddUserDataActivity : AppCompatActivity() {
                             )
 
 
-                            db.collection("User").document(documentID).set(userData)
+                            // User + School mirror in one batch (schema v2 ProfileWriter).
+                            ProfileWriter.create(
+                                db, kurumKoduEditText.text.toString(), "Student", documentID, userData,
+                            )
                                 .addOnSuccessListener {
-
-                                    db.collection("School")
-                                        .document(kurumKoduEditText.text.toString())
-                                        .collection("Student").document(documentID).set(userData)
-                                        .addOnSuccessListener {
+                                    run {
                                             Toast.makeText(
                                                 this, "Kayıt Başarılı", Toast.LENGTH_SHORT
                                             ).show()
@@ -229,10 +226,6 @@ class AddUserDataActivity : AppCompatActivity() {
                                             val newIntent = Intent(this, MainActivity::class.java)
                                             startActivity(newIntent)
                                             finish()
-                                        }.addOnFailureListener {
-                                            Toast.makeText(
-                                                this, "Bir Hata Oluştu", Toast.LENGTH_SHORT
-                                            ).show()
                                         }
 
                                 }.addOnFailureListener {

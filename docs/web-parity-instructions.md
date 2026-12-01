@@ -212,10 +212,10 @@ isWeeklyRange(rangeDays) = abs(rangeDays - 7.0) < 0.5
 ### 4.2 `rangeDays` calculation
 
 ```text
-daysBetween(start, end) = max(((end.time - start.time) / 86400000) + 1, 1.0)
+daysBetween(start, end) = max((end.time - start.time) / 86400000, 1.0)
 ```
 
-Inclusive calendar-day span (same as `ExcelExportHelper.daysBetween`).
+Half-open calendar-day span `[start, end)` — same as preset ranges and `ExcelExportHelper.daysBetween` (end is exclusive midnight).
 
 ### 4.3 Scale functions
 
@@ -517,3 +517,11 @@ Port Android unit tests (`StatRangeScalingTest`, `SubjectsTest`) to Jest/Vitest 
 ---
 
 *Generated from Android working tree on branch `master` (uncommitted). Re-run `git diff` before release if the branch changes.*
+
+---
+
+## 14. Firestore schema v2
+
+Study/duty/profile writes and aggregate reads now follow the shared contract in
+`KTS-WEB/docs/firestore-schema-v2.md` (Android: `services/SchemaV2.kt`, `StudyWriter.kt`,
+`ProfileWriter.kt`, `DailyStatsReader.kt`; server: `functions/index.js`).

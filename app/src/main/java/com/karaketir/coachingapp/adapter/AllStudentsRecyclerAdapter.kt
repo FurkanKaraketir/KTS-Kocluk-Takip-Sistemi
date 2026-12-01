@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp.adapter
 
+import com.karaketir.coachingapp.services.ProfileWriter
 import android.app.AlertDialog
 import android.view.LayoutInflater
 import android.view.View
@@ -61,10 +62,9 @@ open class AllStudentsRecyclerAdapter(
                     alertDialog.setMessage("Hesabı Silmek İstediğinize Emin misiniz?\nBu İşlem Geri Alınamaz!!")
                     alertDialog.setPositiveButton("Sil") { _, _ ->
 
-                        db.collection("School").document(kurumKodu.toString()).collection("Student")
-                            .document(myItem.id).delete().addOnSuccessListener {
-                                db.collection("User").document(myItem.id).delete()
-                                    .addOnSuccessListener {
+                        ProfileWriter.delete(db, kurumKodu.toString(), "Student", myItem.id)
+                            .addOnSuccessListener {
+                                run {
                                         Toast.makeText(
                                             holder.itemView.context,
                                             "İşlem Başarılı!",
@@ -91,10 +91,10 @@ open class AllStudentsRecyclerAdapter(
                     addStudent.setTitle("Öğrenci Ekle")
                     addStudent.setMessage("${myItem.studentName} Öğrencisini Koçluğunuza Eklemek İstediğinizden Emin misiniz?")
                     addStudent.setPositiveButton("EKLE") { _, _ ->
-                        db.collection("School").document(kurumKodu.toString()).collection("Student")
-                            .document(myItem.id).update("teacher", auth.uid.toString())
-                        db.collection("User").document(myItem.id)
-                            .update("teacher", auth.uid.toString())
+                        ProfileWriter.update(
+                            db, kurumKodu.toString(), "Student", myItem.id,
+                            mapOf("teacher" to auth.uid.toString()),
+                        )
                     }
                     addStudent.setNegativeButton("İPTAL") { _, _ ->
 

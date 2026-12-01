@@ -135,6 +135,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         db.collection("User").document(auth.uid.toString()).get().addOnSuccessListener { snapshot ->
+            // Signup is two steps; someone who quit after the first has no role/school yet.
+            // Send them back instead of treating them as a student of a default school.
+            if (!snapshot.exists() || snapshot.getString("personType").isNullOrBlank() ||
+                snapshot.get("kurumKodu") == null
+            ) {
+                startActivity(
+                    Intent(this, AddUserDataActivity::class.java)
+                        .putExtra("documentID", auth.uid.toString())
+                        .putExtra("nameAndSurname", snapshot.getString("nameAndSurname").orEmpty())
+                        .putExtra("email", auth.currentUser?.email.orEmpty()),
+                )
+                finish()
+                return@addOnSuccessListener
+            }
             kurumKodu = try {
                 snapshot["kurumKodu"].toString().toInt()
             } catch (e: Exception) {

@@ -1,5 +1,8 @@
 package com.karaketir.coachingapp.fragments
 
+import com.karaketir.coachingapp.services.SchemaV2
+
+import com.karaketir.coachingapp.services.ProfileWriter
 import android.annotation.SuppressLint
 import android.os.Bundle
 import androidx.core.os.bundleOf
@@ -91,13 +94,13 @@ class SettingsFragment: Fragment() {
                 .addOnSuccessListener { snapshot ->
                     name = snapshot.get("nameAndSurname").toString()
                     grade = try {
-                        snapshot.get("grade").toString().toInt()
+                        SchemaV2.toNum(snapshot.get("grade")).toInt()
                     } catch (e: Exception) {
                         0
                     }
                     personType = snapshot.get("personType").toString()
                     kurumKodu = try {
-                        snapshot.get("kurumKodu").toString().toInt()
+                        SchemaV2.toNum(snapshot.get("kurumKodu")).toInt()
                     } catch (e: Exception) {
                         763455
                     }
@@ -141,32 +144,21 @@ class SettingsFragment: Fragment() {
                         alertDialog?.setMessage("Değişiklikleri Kaydetmek İstediğinize Emin misiniz?")
                         alertDialog?.setPositiveButton("Kaydet") { _, _ ->
 
+                            // User + School mirror in one batch (schema v2 ProfileWriter).
+                            val profileUpdates = mutableMapOf<String, Any>()
                             if (nameChangeEditText.text.toString().isNotEmpty()) {
-
-
-                                db.collection("User").document(auth.uid.toString())
-                                    .update("nameAndSurname", nameChangeEditText.text.toString())
-
-                                db.collection("School").document(kurumKodu.toString())
-                                    .collection(personType).document(auth.uid.toString())
-                                    .update("nameAndSurname", nameChangeEditText.text.toString())
-
-
+                                profileUpdates["nameAndSurname"] = nameChangeEditText.text.toString()
                             }
                             if (gradeChangeEditText.text.toString().isNotEmpty()) {
-                                db.collection("User").document(auth.uid.toString())
-                                    .update("grade", gradeChangeEditText.text.toString().toInt())
-
-                                db.collection("School").document(kurumKodu.toString())
-                                    .collection(personType).document(auth.uid.toString())
-                                    .update("grade", gradeChangeEditText.text.toString().toInt())
+                                profileUpdates["grade"] = gradeChangeEditText.text.toString().toInt()
                             }
                             selectedCurriculumProgram?.let { program ->
-                                db.collection("User").document(auth.uid.toString())
-                                    .update("curriculumProgram", program.firestoreValue)
-                                db.collection("School").document(kurumKodu.toString())
-                                    .collection(personType).document(auth.uid.toString())
-                                    .update("curriculumProgram", program.firestoreValue)
+                                profileUpdates["curriculumProgram"] = program.firestoreValue
+                            }
+                            if (profileUpdates.isNotEmpty()) {
+                                ProfileWriter.update(
+                                    db, kurumKodu.toString(), personType, auth.uid.toString(), profileUpdates,
+                                )
                             }
                             if (personType == "Student") {
                                 val activity = mainActivity ?: return@setPositiveButton
@@ -192,11 +184,9 @@ class SettingsFragment: Fragment() {
                         alertDialog?.setMessage("Hesabınızı Silmek İstediğinize Emin misiniz?\nBu İşlem Geri Alınamaz!!")
                         alertDialog?.setPositiveButton("Sil") { _, _ ->
 
-                            db.collection("School").document(kurumKodu.toString())
-                                .collection(personType).document(auth.uid.toString()).delete()
+                            ProfileWriter.delete(db, kurumKodu.toString(), personType, auth.uid.toString())
                                 .addOnSuccessListener {
-                                    db.collection("User").document(auth.uid.toString()).delete()
-                                        .addOnSuccessListener {
+                                    run {
                                             Firebase.auth.currentUser!!.delete()
                                                 .addOnSuccessListener {
                                                     Toast.makeText(

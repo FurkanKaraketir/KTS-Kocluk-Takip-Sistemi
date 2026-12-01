@@ -8,6 +8,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -63,9 +64,10 @@ class CoachingAppApplication : Application() {
             }
 
             val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-            insetsController.isAppearanceLightStatusBars = false
+            // Dark icons on light bars (light theme), light icons on dark bars (night theme).
+            insetsController.isAppearanceLightStatusBars = ColorUtils.calculateLuminance(statusBarColor) > 0.5
             insetsController.isAppearanceLightNavigationBars =
-                navigationBarColor == ContextCompat.getColor(activity, R.color.white)
+                ColorUtils.calculateLuminance(navigationBarColor) > 0.5
         }
 
         private fun applySystemBarInsetsToContent(activity: Activity) {

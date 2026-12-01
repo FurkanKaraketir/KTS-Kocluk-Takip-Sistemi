@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.ProfileWriter
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.widget.Toast
@@ -51,12 +52,11 @@ class StudentClassUpdateActivity : AppCompatActivity() {
                 "nameAndSurname" to name, "grade" to grade
             )
 
-            db.collection("User").document(intent.getStringExtra("id").toString())
-                .update(data as Map<String, Any>).addOnSuccessListener {
-                    db.collection("School").document(kurumKodu.toString()).collection("Student")
-                        .document(intent.getStringExtra("id").toString()).update(
-                            data as Map<String, Any>
-                        ).addOnSuccessListener {
+            ProfileWriter.update(
+                db, kurumKodu.toString(), "Student", intent.getStringExtra("id").toString(),
+                data as Map<String, Any>,
+            ).addOnSuccessListener {
+                        run {
                             Toast.makeText(this, "İşlem Başarılı", Toast.LENGTH_SHORT).show()
                             finish()
                         }

@@ -1,5 +1,7 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
@@ -65,8 +67,8 @@ class GoalsActivity : AppCompatActivity() {
                     for (document in value) {
 
                         val dersAdi = document.get("dersAdi").toString()
-                        val toplamCalismaHedef = document.get("toplamCalisma").toString().toInt()
-                        val cozulenSoruHedef = document.get("çözülenSoru").toString().toInt()
+                        val toplamCalismaHedef = SchemaV2.toNum(document.get("toplamCalisma")).toInt()
+                        val cozulenSoruHedef = SchemaV2.toNum(document.get("çözülenSoru")).toInt()
 
                         val currentGoal = Goal(
                             dersAdi, toplamCalismaHedef, cozulenSoruHedef, document.id, studentID

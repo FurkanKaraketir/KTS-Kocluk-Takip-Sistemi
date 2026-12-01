@@ -10,36 +10,36 @@
     <color name="gray">#737373</color>
     <color name="themeColor">?android:color</color>
     <color name="red">#F73757</color>
-    <color name="design_default_color_primary">#7023DD</color>
+    <color name="design_default_color_primary">#148C6A</color>
     <color name="design_default_color_on_primary">#FFFFFF</color>
-    <color name="brand_primary">#7023DD</color>
+    <color name="brand_primary">#148C6A</color>
     <!-- Semantic icon foreground: dark on light surfaces -->
     <color name="icon_tint">#FF1A1A1A</color>
-    <color name="brand_secondary">#32C5FF</color>
-    <color name="brand_accent">#F73757</color>
+    <color name="brand_secondary">#03A678</color>
+    <color name="brand_accent">#2A1F40</color>
     <color name="progress_track">#1A1A1A1F</color>
     <color name="progress_track_teacher">#3341551F</color>
-    <color name="brand_violet">#6D58FC</color>
+    <color name="brand_violet">#074035</color>
 
     <!-- Main home stat rings (student) -->
-    <color name="stat_ring_study">#0D9488</color>
+    <color name="stat_ring_study">#148C6A</color>
     <color name="stat_ring_questions">#B45309</color>
     <color name="stat_ring_report">#BE185D</color>
-    <color name="stat_track_study">#0D948826</color>
+    <color name="stat_track_study">#148C6A26</color>
     <color name="stat_track_questions">#B4530926</color>
     <color name="stat_track_report">#BE185D26</color>
-    <color name="stat_card_student">#E8F4FC</color>
+    <color name="stat_card_student">#E3F5EE</color>
 
     <!-- Main home stat rings (teacher) -->
-    <color name="stat_ring_teacher_reporting">#4F46E5</color>
+    <color name="stat_ring_teacher_reporting">#148C6A</color>
     <color name="stat_ring_teacher_class">#0369A1</color>
-    <color name="stat_ring_teacher_rating">#7C3AED</color>
-    <color name="stat_track_teacher_reporting">#4F46E526</color>
+    <color name="stat_ring_teacher_rating">#2A1F40</color>
+    <color name="stat_track_teacher_reporting">#148C6A26</color>
     <color name="stat_track_teacher_class">#0369A126</color>
-    <color name="stat_track_teacher_rating">#7C3AED26</color>
-    <color name="stat_card_teacher">#EEF2FF</color>
-    <color name="system_status_bar">#2A3063</color>
-    <color name="system_navigation_bar">#FFFFFFFF</color>
+    <color name="stat_track_teacher_rating">#2A1F4026</color>
+    <color name="stat_card_teacher">#EEEAF6</color>
+    <color name="system_status_bar">#F2F2F2</color>
+    <color name="system_navigation_bar">#FFF2F2F2</color>
 
     <!-- Pastel tile backgrounds (light mode) -->
     <color name="tile_palette_0">#E3F2FD</color>
@@ -56,4 +56,45 @@
     <color name="star_rating_3">#E8F5E9</color>
     <color name="star_rating_2">#FFF3E0</color>
     <color name="star_rating_1">#FCE4EC</color>
+
+    <!-- Material 3 color roles (see themes.xml) -->
+    <color name="md_primary">#148C6A</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#B8F0DA</color>
+    <color name="md_on_primary_container">#074035</color>
+    <color name="md_inverse_primary">#6EDBB2</color>
+    <color name="md_secondary">#03A678</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#D2F0E5</color>
+    <color name="md_on_secondary_container">#074035</color>
+    <color name="md_tertiary">#2A1F40</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+    <color name="md_tertiary_container">#EAE1F8</color>
+    <color name="md_on_tertiary_container">#2A1F40</color>
+    <color name="md_error">#BA1A1A</color>
+    <color name="md_on_error">#FFFFFF</color>
+    <color name="md_error_container">#FFDAD6</color>
+    <color name="md_on_error_container">#410002</color>
+    <color name="md_background">#F2F2F2</color>
+    <color name="md_surface">#F8FAF9</color>
+    <color name="md_on_surface">#191C1B</color>
+    <color name="md_surface_variant">#DBE5DF</color>
+    <color name="md_on_surface_variant">#3F4945</color>
+    <color name="md_surface_container_lowest">#FFFFFF</color>
+    <color name="md_surface_container_low">#F6F8F7</color>
+    <color name="md_surface_container">#EFF2F0</color>
+    <color name="md_surface_container_high">#E8ECEA</color>
+    <color name="md_surface_container_highest">#E0E5E2</color>
+    <color name="md_inverse_surface">#2A1F40</color>
+    <color name="md_inverse_on_surface">#F2F2F2</color>
+    <color name="md_outline">#6F7975</color>
+    <color name="md_outline_variant">#BFC9C4</color>
+
+    <!-- App icon / logo (open book + sprout). Fixed colors: identity, not theme -->
+    <color name="logo_background">#2A1F40</color>
+    <color name="logo_page_left">#FFFFFF</color>
+    <color name="logo_page_right">#D2F0E5</color>
+    <color name="logo_leaf">#03A678</color>
+    <color name="logo_leaf_dark">#148C6A</color>
+    <color name="logo_splash_background">#2A1F40</color>
 </resources>

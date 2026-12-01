@@ -13,8 +13,11 @@ import com.google.firebase.firestore.firestore
 import com.google.firebase.Firebase
 import com.karaketir.coachingapp.curriculum.CurriculumProgram
 import com.karaketir.coachingapp.databinding.ActivityAddPrgrphPrblmBinding
+import com.karaketir.coachingapp.services.StudyEntry
+import com.karaketir.coachingapp.services.StudyWriter
 import com.karaketir.coachingapp.services.WorldTimeApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.*
@@ -39,7 +42,6 @@ class AddPrgrphPrblmActivity : AppCompatActivity() {
         db = Firebase.firestore
 
         val cal = Calendar.getInstance()
-        var studyTime: Calendar
         val cal2 = Calendar.getInstance()
         val paragrafTitle = binding.paragrafTitle
         val paragrafSaveButton = binding.paragrafSaveButton
@@ -48,21 +50,21 @@ class AddPrgrphPrblmActivity : AppCompatActivity() {
         val tarihSecButton = binding.studyDateButton
 
         val intent = intent
-        val documentID = UUID.randomUUID().toString()
         val program = CurriculumProgram.LEGACY.firestoreValue
         val subjectType = "TYT"
 
         val dersAdi = intent.getStringExtra("dersAdi").toString()
         kurumKodu = intent.getStringExtra("kurumKodu").toString().toInt()
         val sinif = intent.getIntExtra("sinif", intent.getIntExtra("grade", 0))
-        val retrofit = Retrofit.Builder().baseUrl("http://worldtimeapi.org")
+        val retrofit = Retrofit.Builder().baseUrl("https://worldtimeapi.org")
             .addConverterFactory(GsonConverterFactory.create()).build()
 
         val worldTimeApi = retrofit.create(WorldTimeApi::class.java)
 
         lifecycleScope.launch {
             val currentTime = try {
-                worldTimeApi.getCurrentTime()
+                // Cleartext HTTP was blocked on Android 9+, so this never worked; cap it so it can't stall the screen.
+                withTimeoutOrNull(3_000) { worldTimeApi.getCurrentTime() }
             } catch (e: Exception) {
                 println(e.localizedMessage)
                 null
@@ -114,497 +116,59 @@ class AddPrgrphPrblmActivity : AppCompatActivity() {
             paragrafSaveButton.setOnClickListener {
                 paragrafSaveButton.isClickable = false
 
-                var stopper = false
-                var stopper2 = false
-                studyTime = cal2
-
-                cal[Calendar.HOUR_OF_DAY] = 0 // ! clear would not reset the hour of day !
-
-                cal.clear(Calendar.MINUTE)
-                cal.clear(Calendar.SECOND)
-                cal.clear(Calendar.MILLISECOND)
-
-                if (currentTestsMinutesEditText.text.toString().isNotEmpty()) {
-                    currentTestsMinutesEditText.error = null
-                    soruDk = currentTestsMinutesEditText.text.toString().toInt()
-
-                    if (currentTestsEditText.text.toString().isNotEmpty()) {
-                        currentTestsEditText.error = null
-
-                        soruSayi = currentTestsEditText.text.toString().toInt()
-
-                        val study = hashMapOf(
-                            "id" to documentID,
-                            "timestamp" to studyTime.time,
-                            "konuAnlatımı" to 0,
-                            "konuTestiDK" to soruDk,
-                            "dersAdi" to dersAdi,
-                            "program" to program,
-                            "tür" to subjectType,
-                            "konuAdi" to dersAdi,
-                            "toplamCalisma" to soruDk,
-                            "çözülenSoru" to soruSayi,
-                        ).apply {
-                            if (sinif > 0) this["sinif"] = sinif
-                        }
-
-                        val baslangicTarihi = cal.time
-
-
-                        cal.add(Calendar.DAY_OF_YEAR, 1)
-                        val bitisTarihi = cal.time
-                        Toast.makeText(
-                            this@AddPrgrphPrblmActivity, "Lütfen Bekleyiniz...", Toast.LENGTH_SHORT
-                        ).show()
-
-                        db.collection("School").document(kurumKodu.toString()).collection("Student")
-                            .document(auth.uid.toString()).collection("Studies")
-                            .whereEqualTo("konuAdi", dersAdi)
-                            .whereGreaterThan("timestamp", baslangicTarihi)
-                            .whereLessThan("timestamp", bitisTarihi)
-                            .addSnapshotListener { value, _ ->
-
-                                if (!stopper) {
-                                    if (value != null) {
-                                        if (!value.isEmpty) {
-                                            for (document in value) {
-                                                val studyUpdate = hashMapOf(
-                                                    "id" to document.id,
-                                                    "timestamp" to studyTime.time,
-                                                    "konuAnlatımı" to document.get("konuAnlatımı")
-                                                        .toString().toInt(),
-                                                    "konuTestiDK" to soruDk + document.get("konuTestiDK")
-                                                        .toString().toInt(),
-                                                    "program" to program,
-                                                    "tür" to subjectType,
-                                                    "dersAdi" to dersAdi,
-                                                    "konuAdi" to dersAdi,
-                                                    "toplamCalisma" to soruDk + document.get("konuAnlatımı")
-                                                        .toString()
-                                                        .toInt() + document.get("konuTestiDK")
-                                                        .toString().toInt(),
-                                                    "çözülenSoru" to soruSayi + document.get("çözülenSoru")
-                                                        .toString().toInt()
-                                                )
-                                                stopper = true
-
-                                                db.collection("School")
-                                                    .document(kurumKodu.toString())
-                                                    .collection("Student")
-                                                    .document(auth.uid.toString())
-                                                    .collection("Studies").document(document.id)
-                                                    .update(studyUpdate as Map<String, Any>)
-                                                    .addOnSuccessListener {
-
-                                                        if (!stopper2) {
-                                                            db.collection("School")
-                                                                .document(kurumKodu.toString())
-                                                                .collection("Student")
-                                                                .document(auth.uid.toString())
-                                                                .collection("Duties")
-                                                                .whereGreaterThan(
-                                                                    "bitisZamani", studyTime.time
-                                                                ).whereEqualTo(
-                                                                    "dersAdi", dersAdi
-                                                                ).whereEqualTo(
-                                                                    "tür", subjectType
-                                                                ).whereEqualTo(
-                                                                    "konuAdi", dersAdi
-                                                                )
-                                                                .addSnapshotListener { value5, e5 ->
-
-
-                                                                    if (!stopper2) {
-                                                                        if (e5 != null) println(
-                                                                            e5.localizedMessage
-                                                                        )
-
-                                                                        if (value5 != null) {
-                                                                            for (document5 in value5) {
-
-
-                                                                                val gorevUpdate =
-                                                                                    hashMapOf(
-                                                                                        "toplamCalisma" to document5.get(
-                                                                                            "toplamCalisma"
-                                                                                        ).toString()
-                                                                                            .toInt() - (soruDk),
-                                                                                        "çözülenSoru" to document5.get(
-                                                                                            "çözülenSoru"
-                                                                                        ).toString()
-                                                                                            .toInt() - soruSayi
-                                                                                    )
-
-                                                                                if (!stopper2) {
-                                                                                    stopper2 = true
-
-                                                                                    db.collection(
-                                                                                        "School"
-                                                                                    ).document(
-                                                                                        kurumKodu.toString()
-                                                                                    ).collection(
-                                                                                        "Student"
-                                                                                    ).document(
-                                                                                        auth.uid.toString()
-                                                                                    ).collection(
-                                                                                        "Duties"
-                                                                                    ).document(
-                                                                                        document5.id
-                                                                                    ).update(
-                                                                                        gorevUpdate as Map<String, Any>
-                                                                                    )
-                                                                                        .addOnSuccessListener {
-
-                                                                                            if (document5.get(
-                                                                                                    "toplamCalisma"
-                                                                                                )
-                                                                                                    .toString()
-                                                                                                    .toInt() - (soruDk) <= 0 && document5.get(
-                                                                                                    "çözülenSoru"
-                                                                                                )
-                                                                                                    .toString()
-                                                                                                    .toInt() - soruSayi <= 0
-                                                                                            ) {
-                                                                                                db.collection(
-                                                                                                    "School"
-                                                                                                )
-                                                                                                    .document(
-                                                                                                        kurumKodu.toString()
-                                                                                                    )
-                                                                                                    .collection(
-                                                                                                        "Student"
-                                                                                                    )
-                                                                                                    .document(
-                                                                                                        auth.uid.toString()
-                                                                                                    )
-                                                                                                    .collection(
-                                                                                                        "Duties"
-                                                                                                    )
-                                                                                                    .document(
-                                                                                                        document5.id
-                                                                                                    )
-                                                                                                    .update(
-                                                                                                        "tamamlandi",
-                                                                                                        true
-                                                                                                    )
-                                                                                                    .addOnSuccessListener {
-                                                                                                        stopper2 =
-                                                                                                            true
-
-                                                                                                        Toast.makeText(
-                                                                                                            this@AddPrgrphPrblmActivity,
-                                                                                                            "İşlem Başarılı!",
-                                                                                                            Toast.LENGTH_SHORT
-                                                                                                        )
-                                                                                                            .show()
-                                                                                                        finish()
-                                                                                                    }
-                                                                                            } else {
-                                                                                                stopper2 =
-                                                                                                    true
-                                                                                                Toast.makeText(
-                                                                                                    this@AddPrgrphPrblmActivity,
-                                                                                                    "İşlem Başarılı!",
-                                                                                                    Toast.LENGTH_SHORT
-                                                                                                )
-                                                                                                    .show()
-                                                                                                finish()
-                                                                                            }
-
-                                                                                        }
-
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-
-
-                                                                }
-                                                        }
-                                                        Toast.makeText(
-                                                            this@AddPrgrphPrblmActivity,
-                                                            "İşlem Başarılı!",
-                                                            Toast.LENGTH_SHORT
-                                                        ).show()
-                                                        finish()
-
-
-                                                    }
-
-
-                                            }
-                                        } else {
-                                            stopper = true
-                                            db.collection("School").document(kurumKodu.toString())
-                                                .collection("Student").document(auth.uid.toString())
-                                                .collection("Studies").document(documentID)
-                                                .set(study)
-                                                .addOnSuccessListener {
-
-                                                    if (!stopper2) {
-                                                        db.collection("School")
-                                                            .document(kurumKodu.toString())
-                                                            .collection("Student")
-                                                            .document(auth.uid.toString())
-                                                            .collection("Duties").whereGreaterThan(
-                                                                "bitisZamani", studyTime.time
-                                                            ).whereEqualTo(
-                                                                "dersAdi", dersAdi
-                                                            ).whereEqualTo(
-                                                                "tür", subjectType
-                                                            ).whereEqualTo(
-                                                                "konuAdi", dersAdi
-                                                            ).addSnapshotListener { value5, e5 ->
-
-
-                                                                if (!stopper2) {
-                                                                    if (e5 != null) println(
-                                                                        e5.localizedMessage
-                                                                    )
-
-                                                                    if (value5 != null) {
-                                                                        for (document5 in value5) {
-
-
-                                                                            val gorevUpdate =
-                                                                                hashMapOf(
-                                                                                    "toplamCalisma" to document5.get(
-                                                                                        "toplamCalisma"
-                                                                                    ).toString()
-                                                                                        .toInt() - (soruDk),
-                                                                                    "çözülenSoru" to document5.get(
-                                                                                        "çözülenSoru"
-                                                                                    ).toString()
-                                                                                        .toInt() - soruSayi
-                                                                                )
-
-                                                                            if (!stopper2) {
-                                                                                stopper2 = true
-
-                                                                                db.collection(
-                                                                                    "School"
-                                                                                ).document(
-                                                                                    kurumKodu.toString()
-                                                                                ).collection(
-                                                                                    "Student"
-                                                                                ).document(
-                                                                                    auth.uid.toString()
-                                                                                ).collection(
-                                                                                    "Duties"
-                                                                                ).document(
-                                                                                    document5.id
-                                                                                ).update(
-                                                                                    gorevUpdate as Map<String, Any>
-                                                                                )
-                                                                                    .addOnSuccessListener {
-
-                                                                                        if (document5.get(
-                                                                                                "toplamCalisma"
-                                                                                            )
-                                                                                                .toString()
-                                                                                                .toInt() - (soruDk) <= 0 && document5.get(
-                                                                                                "çözülenSoru"
-                                                                                            )
-                                                                                                .toString()
-                                                                                                .toInt() - soruSayi <= 0
-                                                                                        ) {
-                                                                                            db.collection(
-                                                                                                "School"
-                                                                                            )
-                                                                                                .document(
-                                                                                                    kurumKodu.toString()
-                                                                                                )
-                                                                                                .collection(
-                                                                                                    "Student"
-                                                                                                )
-                                                                                                .document(
-                                                                                                    auth.uid.toString()
-                                                                                                )
-                                                                                                .collection(
-                                                                                                    "Duties"
-                                                                                                )
-                                                                                                .document(
-                                                                                                    document5.id
-                                                                                                )
-                                                                                                .update(
-                                                                                                    "tamamlandi",
-                                                                                                    true
-                                                                                                )
-                                                                                                .addOnSuccessListener {
-                                                                                                    stopper2 =
-                                                                                                        true
-
-                                                                                                    Toast.makeText(
-                                                                                                        this@AddPrgrphPrblmActivity,
-                                                                                                        "İşlem Başarılı!",
-                                                                                                        Toast.LENGTH_SHORT
-                                                                                                    )
-                                                                                                        .show()
-                                                                                                    finish()
-                                                                                                }
-                                                                                        } else {
-                                                                                            stopper2 =
-                                                                                                true
-                                                                                            Toast.makeText(
-                                                                                                this@AddPrgrphPrblmActivity,
-                                                                                                "İşlem Başarılı!",
-                                                                                                Toast.LENGTH_SHORT
-                                                                                            ).show()
-                                                                                            finish()
-                                                                                        }
-
-                                                                                    }
-
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-
-
-                                                            }
-                                                    }
-
-                                                    Toast.makeText(
-                                                        this@AddPrgrphPrblmActivity, "İşlem Başarılı!", Toast.LENGTH_SHORT
-                                                    ).show()
-                                                    finish()
-
-
-                                                }
-
-
-                                                .addOnFailureListener {
-                                                    println(it.localizedMessage)
-                                                }
-
-
-                                        }
-
-
-                                    } else {
-
-                                        db.collection("School").document(kurumKodu.toString())
-                                            .collection("Student").document(auth.uid.toString())
-                                            .collection("Studies").document(documentID).set(study)
-                                            .addOnSuccessListener {
-
-                                                db.collection("School")
-                                                    .document(kurumKodu.toString())
-                                                    .collection("Student")
-                                                    .document(auth.uid.toString())
-                                                    .collection("Duties").whereGreaterThan(
-                                                        "bitisZamani", studyTime.time
-                                                    ).whereEqualTo("dersAdi", dersAdi)
-                                                    .whereEqualTo("tür", subjectType).whereEqualTo(
-                                                        "konuAdi", dersAdi
-                                                    ).addSnapshotListener { value5, e5 ->
-                                                        if (e5 != null) println(e5.localizedMessage)
-
-                                                        if (!stopper2) {
-                                                            if (value5 != null) {
-                                                                for (document5 in value5) {
-
-                                                                    stopper2 = true
-                                                                    val gorevUpdate = hashMapOf(
-                                                                        "toplamCalisma" to document5.get(
-                                                                            "toplamCalisma"
-                                                                        ).toString()
-                                                                            .toInt() - (soruDk),
-                                                                        "çözülenSoru" to document5.get(
-                                                                            "çözülenSoru"
-                                                                        ).toString()
-                                                                            .toInt() - soruSayi
-                                                                    )
-                                                                    db.collection("School")
-                                                                        .document(
-                                                                            kurumKodu.toString()
-                                                                        ).collection("Student")
-                                                                        .document(auth.uid.toString())
-                                                                        .collection("Duties")
-                                                                        .document(
-                                                                            document5.id
-                                                                        ).update(
-                                                                            gorevUpdate as Map<String, Any>
-                                                                        ).addOnSuccessListener {
-                                                                            if (document5.get(
-                                                                                    "toplamCalisma"
-                                                                                ).toString()
-                                                                                    .toInt() - (soruDk) <= 0 && document5.get(
-                                                                                    "çözülenSoru"
-                                                                                ).toString()
-                                                                                    .toInt() - soruSayi <= 0
-                                                                            ) {
-                                                                                db.collection(
-                                                                                    "School"
-                                                                                ).document(
-                                                                                    kurumKodu.toString()
-                                                                                ).collection(
-                                                                                    "Student"
-                                                                                ).document(
-                                                                                    auth.uid.toString()
-                                                                                ).collection(
-                                                                                    "Duties"
-                                                                                ).document(
-                                                                                    document5.id
-                                                                                ).update(
-                                                                                    "tamamlandi",
-                                                                                    true
-                                                                                )
-                                                                                    .addOnSuccessListener {
-                                                                                        Toast.makeText(
-                                                                                            this@AddPrgrphPrblmActivity,
-                                                                                            "İşlem Başarılı!",
-                                                                                            Toast.LENGTH_SHORT
-                                                                                        ).show()
-                                                                                        finish()
-                                                                                    }
-                                                                            } else {
-
-                                                                                finish()
-                                                                            }
-                                                                        }
-
-
-                                                                }
-                                                            }
-
-                                                        }
-
-
-                                                    }
-
-
-                                            }.addOnFailureListener {
-                                                println(it.localizedMessage)
-                                            }
-                                    }
-
-                                }
-                                Toast.makeText(
-                                    this@AddPrgrphPrblmActivity, "İşlem Başarılı", Toast.LENGTH_SHORT
-                                ).show()
-
-                                finish()
-
-
-                            }
-
-
-                    } else {
-                        currentTestsEditText.error = "Bu Alanı Boş Bırakamazsın!"
-                        paragrafSaveButton.isClickable = true
-
-                    }
-
-
-                } else {
+                if (currentTestsMinutesEditText.text.toString().isEmpty()) {
                     currentTestsMinutesEditText.error = "Bu Alanı Boş Bırakamazsın!"
                     paragrafSaveButton.isClickable = true
+                    return@setOnClickListener
+                }
+                currentTestsMinutesEditText.error = null
+                soruDk = currentTestsMinutesEditText.text.toString().toIntOrNull() ?: -1
 
+                if (currentTestsEditText.text.toString().isEmpty()) {
+                    currentTestsEditText.error = "Bu Alanı Boş Bırakamazsın!"
+                    paragrafSaveButton.isClickable = true
+                    return@setOnClickListener
+                }
+                currentTestsEditText.error = null
+                soruSayi = currentTestsEditText.text.toString().toIntOrNull() ?: -1
+
+                Toast.makeText(
+                    this@AddPrgrphPrblmActivity, "Lütfen Bekleyiniz...", Toast.LENGTH_SHORT
+                ).show()
+
+                lifecycleScope.launch {
+                    try {
+                        // Schema v2: one atomic batch (study merge via increment, matching
+                        // duties, LastReports). Replaces the nested snapshot-listener chain.
+                        StudyWriter.recordStudy(
+                            db,
+                            kurumKodu.toString(),
+                            auth.uid.toString(),
+                            StudyEntry(
+                                dersAdi = dersAdi,
+                                konuAdi = dersAdi,
+                                program = program,
+                                tur = subjectType,
+                                sinif = sinif.takeIf { it > 0 },
+                                lectureMinutes = 0,
+                                testMinutes = soruDk,
+                                questions = soruSayi,
+                                timestamp = cal2.time,
+                            ),
+                            dutiesDueAfter = cal2.time,
+                        )
+                        Toast.makeText(
+                            this@AddPrgrphPrblmActivity, "İşlem Başarılı!", Toast.LENGTH_SHORT
+                        ).show()
+                        finish()
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this@AddPrgrphPrblmActivity, e.localizedMessage, Toast.LENGTH_SHORT
+                        ).show()
+                        paragrafSaveButton.isClickable = true
+                    }
                 }
             }
         }
-
-
     }
 }

@@ -19,13 +19,13 @@ import com.karaketir.coachingapp.curriculum.CurriculumProgram
 import com.karaketir.coachingapp.databinding.ActivityEnterStudyBinding
 import kotlinx.coroutines.tasks.await
 import com.karaketir.coachingapp.services.WorldTimeApi
-import com.google.firebase.firestore.CollectionReference
+import com.karaketir.coachingapp.services.StudyEntry
+import com.karaketir.coachingapp.services.StudyWriter
 import kotlinx.coroutines.launch
-import com.karaketir.coachingapp.services.WorldTime
+import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.Calendar
-import java.util.UUID
 
 @Suppress("UNCHECKED_CAST")
 class EnterStudyActivity : AppCompatActivity() {
@@ -68,7 +68,6 @@ class EnterStudyActivity : AppCompatActivity() {
 
 
         val spinner = binding.studySpinner
-        val documentID = UUID.randomUUID().toString()
         var subjectType = intent.getStringExtra("studyType")
         val dersAdi = intent.getStringExtra("dersAdi")
         program = intent.getStringExtra("program") ?: CurriculumProgram.LEGACY.firestoreValue
@@ -81,7 +80,7 @@ class EnterStudyActivity : AppCompatActivity() {
         temaAdi = intent.getStringExtra("temaAdi").orEmpty()
         secilenKonu = if (isMaarif) temaAdi.ifBlank { dersAdi.orEmpty() } else ""
 
-        val retrofit = Retrofit.Builder().baseUrl("http://worldtimeapi.org")
+        val retrofit = Retrofit.Builder().baseUrl("https://worldtimeapi.org")
             .addConverterFactory(GsonConverterFactory.create()).build()
 
         val worldTimeApi = retrofit.create(WorldTimeApi::class.java)
@@ -95,7 +94,8 @@ class EnterStudyActivity : AppCompatActivity() {
             }
 
             val currentTime = try {
-                worldTimeApi.getCurrentTime()
+                // Cleartext HTTP was blocked on Android 9+, so this never worked; cap it so it can't stall the screen.
+                withTimeoutOrNull(3_000) { worldTimeApi.getCurrentTime() }
             } catch (e: Exception) {
                 println(e.localizedMessage)
                 null
@@ -200,16 +200,16 @@ class EnterStudyActivity : AppCompatActivity() {
                 if (currentMinutesEditText.text.toString().isNotEmpty()) {
                     currentMinutesEditText.error = null
 
-                    konuDk = currentMinutesEditText.text.toString().toInt()
+                    konuDk = currentMinutesEditText.text.toString().toIntOrNull() ?: -1
 
                     if (currentTestsMinutesEditText.text.toString().isNotEmpty()) {
                         currentTestsMinutesEditText.error = null
-                        soruDk = currentTestsMinutesEditText.text.toString().toInt()
+                        soruDk = currentTestsMinutesEditText.text.toString().toIntOrNull() ?: -1
 
                         if (currentTestsEditText.text.toString().isNotEmpty()) {
                             currentTestsEditText.error = null
 
-                            soruSayi = currentTestsEditText.text.toString().toInt()
+                            soruSayi = currentTestsEditText.text.toString().toIntOrNull() ?: -1
 
 
                             Toast.makeText(
@@ -218,20 +218,27 @@ class EnterStudyActivity : AppCompatActivity() {
 
                             lifecycleScope.launch {
                                 try {
-                                    val baslangicTarihi = cal.time
-                                    cal.add(Calendar.DAY_OF_YEAR, 1)
-                                    val bitisTarihi = cal.time
-                                    persistStudyEntry(
-                                        documentID,
-                                        cal2.time,
-                                        dersAdi,
-                                        subjectType,
-                                        secilenKonu,
-                                        baslangicTarihi,
-                                        bitisTarihi,
+                                    // Schema v2: one atomic batch (study merge via increment,
+                                    // matching duties, LastReports). No read-modify-write.
+                                    StudyWriter.recordStudy(
+                                        db,
+                                        kurumKodu.toString(),
+                                        auth.uid.toString(),
+                                        StudyEntry(
+                                            dersAdi = dersAdi.orEmpty(),
+                                            konuAdi = if (isMaarif) temaAdi.ifBlank { dersAdi.orEmpty() } else secilenKonu,
+                                            program = program,
+                                            tur = if (isMaarif) null else subjectType,
+                                            sinif = sinif.takeIf { it > 0 },
+                                            temaId = temaId.takeIf { isMaarif && it.isNotBlank() },
+                                            temaAdi = temaAdi.takeIf { isMaarif && it.isNotBlank() },
+                                            lectureMinutes = konuDk,
+                                            testMinutes = soruDk,
+                                            questions = soruSayi,
+                                            timestamp = cal2.time,
+                                        ),
+                                        dutiesDueAfter = cal2.time,
                                     )
-                                    updateMatchingDuties(dersAdi, subjectType, secilenKonu, cal2.time)
-                                    updateLastReportIfNeeded(currentTime)
                                     Toast.makeText(
                                         this@EnterStudyActivity,
                                         "İşlem Başarılı!",
@@ -319,183 +326,6 @@ class EnterStudyActivity : AppCompatActivity() {
             .whereEqualTo("konuAdi", konuAdi)
             .get().await()
         secilenDocumentID = snap.documents.firstOrNull()?.get("id")?.toString().orEmpty()
-    }
-
-    private suspend fun persistStudyEntry(
-        documentID: String,
-        timestamp: java.util.Date,
-        dersAdi: String?,
-        subjectType: String?,
-        konuAdi: String,
-        baslangic: java.util.Date,
-        bitis: java.util.Date,
-    ) {
-        val existing = studiesCollection()
-            .applyStudyDedup(dersAdi, subjectType, konuAdi, baslangic, bitis)
-            .get().await()
-        if (!existing.isEmpty) {
-            val document = existing.documents.first()
-            val studyUpdate = buildStudyUpdatePayload(
-                document.id,
-                timestamp,
-                dersAdi,
-                subjectType,
-                konuAdi,
-                document.get("konuAnlatımı").toString().toInt(),
-                document.get("konuTestiDK").toString().toInt(),
-                document.get("çözülenSoru").toString().toInt(),
-            )
-            studiesCollection().document(document.id)
-                .update(studyUpdate as Map<String, Any>).await()
-        } else {
-            val study = buildStudyPayload(documentID, timestamp, dersAdi, subjectType, konuAdi)
-            studiesCollection().document(documentID).set(study).await()
-        }
-    }
-
-    private suspend fun updateMatchingDuties(
-        dersAdi: String?,
-        subjectType: String?,
-        konuAdi: String,
-        afterTime: java.util.Date,
-    ) {
-        val duties = dutiesCollection()
-            .applyDutyDedup(dersAdi, subjectType, konuAdi, afterTime)
-            .get().await()
-        for (duty in duties) {
-            val newTotal = duty.get("toplamCalisma").toString().toInt() - (konuDk + soruDk)
-            val newSoru = duty.get("çözülenSoru").toString().toInt() - soruSayi
-            val gorevUpdate = hashMapOf(
-                "toplamCalisma" to newTotal,
-                "çözülenSoru" to newSoru,
-            )
-            val dutyRef = dutiesCollection().document(duty.id)
-            dutyRef.update(gorevUpdate as Map<String, Any>).await()
-            if (newTotal <= 0 && newSoru <= 0) {
-                dutyRef.update("tamamlandi", true).await()
-            }
-        }
-    }
-
-    private suspend fun updateLastReportIfNeeded(currentTime: WorldTime?) {
-        if (currentTime == null) return
-        val cal3 = Calendar.getInstance()
-        val date = currentTime.datetime.split("T")[0]
-        val time = currentTime.datetime.split("T")[1].split(".")[0]
-        cal3[Calendar.YEAR] = date.split("-")[0].toInt()
-        cal3[Calendar.MONTH] = date.split("-")[1].toInt() - 1
-        cal3[Calendar.DAY_OF_MONTH] = date.split("-")[2].toInt()
-        cal3[Calendar.HOUR_OF_DAY] = time.split(":")[0].toInt()
-        cal3[Calendar.MINUTE] = time.split(":")[1].toInt()
-        cal3[Calendar.SECOND] = time.split(":")[2].toInt()
-        db.collection("School").document(kurumKodu.toString())
-            .collection("LastReports").document(auth.uid.toString())
-            .set(
-                hashMapOf(
-                    "id" to auth.uid.toString(),
-                    "timestamp" to cal3.time,
-                ),
-            ).await()
-    }
-
-    private fun studiesCollection(): CollectionReference {
-        return db.collection("School").document(kurumKodu.toString())
-            .collection("Student")
-            .document(auth.uid.toString())
-            .collection("Studies")
-    }
-
-    private fun dutiesCollection(): CollectionReference {
-        return db.collection("School").document(kurumKodu.toString())
-            .collection("Student")
-            .document(auth.uid.toString())
-            .collection("Duties")
-    }
-
-    private fun CollectionReference.applyStudyDedup(
-        dersAdi: String?,
-        subjectType: String?,
-        konuAdi: String,
-        baslangic: java.util.Date,
-        bitis: java.util.Date
-    ): Query {
-        var query = whereEqualTo("dersAdi", dersAdi)
-            .whereGreaterThan("timestamp", baslangic)
-            .whereLessThan("timestamp", bitis)
-        query = if (isMaarif && temaId.isNotBlank()) {
-            query.whereEqualTo("program", program).whereEqualTo("temaId", temaId)
-        } else if (!isMaarif && !subjectType.isNullOrBlank()) {
-            query.whereEqualTo("tür", subjectType).whereEqualTo("konuAdi", konuAdi)
-        } else {
-            query.whereEqualTo("konuAdi", konuAdi)
-        }
-        return query
-    }
-
-    private fun CollectionReference.applyDutyDedup(
-        dersAdi: String?,
-        subjectType: String?,
-        konuAdi: String,
-        afterTime: java.util.Date
-    ): Query {
-        var query = whereGreaterThan("bitisZamani", afterTime).whereEqualTo("dersAdi", dersAdi)
-        query = if (isMaarif && temaId.isNotBlank()) {
-            query.whereEqualTo("program", program).whereEqualTo("temaId", temaId)
-        } else if (!isMaarif && !subjectType.isNullOrBlank()) {
-            query.whereEqualTo("tür", subjectType).whereEqualTo("konuAdi", konuAdi)
-        } else {
-            query.whereEqualTo("konuAdi", konuAdi)
-        }
-        return query
-    }
-
-    private fun buildStudyPayload(
-        documentID: String,
-        timestamp: java.util.Date,
-        dersAdi: String?,
-        subjectType: String?,
-        konuAdi: String
-    ): HashMap<String, Any> {
-        val konu = if (isMaarif) temaAdi.ifBlank { dersAdi.orEmpty() } else konuAdi
-        val payload = hashMapOf<String, Any>(
-            "id" to documentID,
-            "timestamp" to timestamp,
-            "konuAnlatımı" to konuDk,
-            "konuTestiDK" to soruDk,
-            "dersAdi" to dersAdi.orEmpty(),
-            "konuAdi" to konu,
-            "program" to program,
-            "toplamCalisma" to konuDk + soruDk,
-            "çözülenSoru" to soruSayi
-        )
-        if (sinif > 0) {
-            payload["sinif"] = sinif
-        }
-        if (isMaarif) {
-            if (temaId.isNotBlank()) payload["temaId"] = temaId
-            if (temaAdi.isNotBlank()) payload["temaAdi"] = temaAdi
-        } else if (!subjectType.isNullOrBlank()) {
-            payload["tür"] = subjectType
-        }
-        return payload
-    }
-
-    private fun buildStudyUpdatePayload(
-        documentId: String,
-        timestamp: java.util.Date,
-        dersAdi: String?,
-        subjectType: String?,
-        konuAdi: String,
-        existingKonuAnlatim: Int,
-        existingKonuTesti: Int,
-        existingSoru: Int
-    ): HashMap<String, Any> {
-        val base = buildStudyPayload(documentId, timestamp, dersAdi, subjectType, konuAdi)
-        base["konuAnlatımı"] = konuDk + existingKonuAnlatim
-        base["konuTestiDK"] = soruDk + existingKonuTesti
-        base["toplamCalisma"] = konuDk + soruDk + existingKonuAnlatim + existingKonuTesti
-        base["çözülenSoru"] = soruSayi + existingSoru
-        return base
     }
 
     private suspend fun resolveProfileGrade(): Int {

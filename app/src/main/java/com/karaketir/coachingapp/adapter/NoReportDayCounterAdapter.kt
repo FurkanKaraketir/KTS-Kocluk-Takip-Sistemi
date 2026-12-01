@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp.adapter
 
+import com.karaketir.coachingapp.services.ProfileWriter
 import android.app.AlertDialog
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -50,11 +51,7 @@ class NoReportDayCounterAdapter(
                     "${student.studentName} Öğrencisini Koçluğunuzdan Çıkarmak İstediğinizden Emin misiniz?"
                 )
                 .setPositiveButton("ÇIKAR") { _, _ ->
-                    db.collection("School").document(kurumKodu.toString())
-                        .collection("Student")
-                        .document(student.id)
-                        .update("teacher", "")
-                    db.collection("User").document(student.id).update("teacher", "")
+                    ProfileWriter.update(db, kurumKodu.toString(), "Student", student.id, mapOf("teacher" to ""))
                     Toast.makeText(holder.itemView.context, "İşlem Başarılı", Toast.LENGTH_SHORT)
                         .show()
                 }

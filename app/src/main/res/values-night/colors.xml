@@ -2,8 +2,8 @@
 <resources>
     <color name="icon_tint">#FFFFFFFF</color>
 
-    <color name="system_status_bar">#2A3063</color>
-    <color name="system_navigation_bar">#FF121212</color>
+    <color name="system_status_bar">#0F1513</color>
+    <color name="system_navigation_bar">#FF0F1513</color>
 
     <color name="tile_palette_0">#1E3A5F</color>
     <color name="tile_palette_1">#3D2E5C</color>
@@ -23,19 +23,56 @@
     <color name="progress_track">#FFFFFF1F</color>
     <color name="progress_track_teacher">#94A3B833</color>
 
-    <color name="stat_ring_study">#2DD4BF</color>
+    <color name="stat_ring_study">#6EDBB2</color>
     <color name="stat_ring_questions">#FBBF24</color>
     <color name="stat_ring_report">#FB7185</color>
-    <color name="stat_track_study">#2DD4BF33</color>
+    <color name="stat_track_study">#6EDBB233</color>
     <color name="stat_track_questions">#FBBF2433</color>
     <color name="stat_track_report">#FB718533</color>
-    <color name="stat_card_student">#1E3A5F</color>
+    <color name="stat_card_student">#173A30</color>
 
-    <color name="stat_ring_teacher_reporting">#818CF8</color>
+    <color name="stat_ring_teacher_reporting">#6EDBB2</color>
     <color name="stat_ring_teacher_class">#38BDF8</color>
-    <color name="stat_ring_teacher_rating">#A78BFA</color>
-    <color name="stat_track_teacher_reporting">#818CF833</color>
+    <color name="stat_ring_teacher_rating">#CFC0EC</color>
+    <color name="stat_track_teacher_reporting">#6EDBB233</color>
     <color name="stat_track_teacher_class">#38BDF833</color>
-    <color name="stat_track_teacher_rating">#A78BFA33</color>
-    <color name="stat_card_teacher">#312E81</color>
+    <color name="stat_track_teacher_rating">#CFC0EC33</color>
+    <color name="stat_card_teacher">#2E2640</color>
+
+    <!-- Material 3 color roles (see themes.xml) -->
+    <color name="md_primary">#6EDBB2</color>
+    <color name="md_on_primary">#003827</color>
+    <color name="md_primary_container">#005139</color>
+    <color name="md_on_primary_container">#8AF8CD</color>
+    <color name="md_inverse_primary">#148C6A</color>
+    <color name="md_secondary">#5DDBA9</color>
+    <color name="md_on_secondary">#003825</color>
+    <color name="md_secondary_container">#005138</color>
+    <color name="md_on_secondary_container">#7BF8C4</color>
+    <color name="md_tertiary">#CFC0EC</color>
+    <color name="md_on_tertiary">#352A4C</color>
+    <color name="md_tertiary_container">#4C4064</color>
+    <color name="md_on_tertiary_container">#EBDCFF</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+    <color name="md_background">#0F1513</color>
+    <color name="md_surface">#0F1513</color>
+    <color name="md_on_surface">#DEE4E0</color>
+    <color name="md_surface_variant">#3F4945</color>
+    <color name="md_on_surface_variant">#BFC9C3</color>
+    <color name="md_surface_container_lowest">#0A0F0D</color>
+    <color name="md_surface_container_low">#171D1B</color>
+    <color name="md_surface_container">#1B211F</color>
+    <color name="md_surface_container_high">#252B29</color>
+    <color name="md_surface_container_highest">#303634</color>
+    <color name="md_inverse_surface">#DEE4E0</color>
+    <color name="md_inverse_on_surface">#2C3230</color>
+    <color name="md_outline">#89938E</color>
+    <color name="md_outline_variant">#3F4945</color>
+
+    <!-- Text/indicator brand color on dark surfaces -->
+    <color name="brand_primary">#6EDBB2</color>
+    <color name="design_default_color_primary">#6EDBB2</color>
 </resources>

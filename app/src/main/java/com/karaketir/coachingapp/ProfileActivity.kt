@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.ProfileWriter
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
@@ -95,25 +96,16 @@ class ProfileActivity : AppCompatActivity() {
             alertDialog.setMessage("Değişiklikleri Kaydetmek İstediğinize Emin misiniz?")
             alertDialog.setPositiveButton("Kaydet") { _, _ ->
 
+                // User + School mirror in one batch (schema v2 ProfileWriter).
+                val profileUpdates = mutableMapOf<String, Any>()
                 if (nameChangeEditText.text.toString().isNotEmpty()) {
-
-
-                    db.collection("User").document(auth.uid.toString())
-                        .update("nameAndSurname", nameChangeEditText.text.toString())
-
-                    db.collection("School").document(kurumKodu.toString()).collection(personType)
-                        .document(auth.uid.toString())
-                        .update("nameAndSurname", nameChangeEditText.text.toString())
-
-
+                    profileUpdates["nameAndSurname"] = nameChangeEditText.text.toString()
                 }
                 if (gradeChangeEditText.text.toString().isNotEmpty()) {
-                    db.collection("User").document(auth.uid.toString())
-                        .update("grade", gradeChangeEditText.text.toString().toInt())
-
-                    db.collection("School").document(kurumKodu.toString()).collection(personType)
-                        .document(auth.uid.toString())
-                        .update("grade", gradeChangeEditText.text.toString().toInt())
+                    profileUpdates["grade"] = gradeChangeEditText.text.toString().toInt()
+                }
+                if (profileUpdates.isNotEmpty()) {
+                    ProfileWriter.update(db, kurumKodu.toString(), personType, auth.uid.toString(), profileUpdates)
                 }
                 Toast.makeText(this, "İşlem Başarılı!", Toast.LENGTH_SHORT).show()
                 finish()
@@ -133,10 +125,9 @@ class ProfileActivity : AppCompatActivity() {
             alertDialog.setMessage("Hesabınızı Silmek İstediğinize Emin misiniz?\nBu İşlem Geri Alınamaz!!")
             alertDialog.setPositiveButton("Sil") { _, _ ->
 
-                db.collection("School").document(kurumKodu.toString()).collection(personType)
-                    .document(auth.uid.toString()).delete().addOnSuccessListener {
-                        db.collection("User").document(auth.uid.toString()).delete()
-                            .addOnSuccessListener {
+                ProfileWriter.delete(db, kurumKodu.toString(), personType, auth.uid.toString())
+                    .addOnSuccessListener {
+                        run {
                                 Firebase.auth.currentUser!!.delete().addOnSuccessListener {
                                     Toast.makeText(this, "İşlem Başarılı!", Toast.LENGTH_SHORT)
                                         .show()

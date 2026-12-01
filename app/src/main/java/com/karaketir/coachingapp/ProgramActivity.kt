@@ -1,5 +1,7 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
@@ -130,7 +132,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 
@@ -151,7 +153,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 
@@ -176,7 +178,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 
@@ -200,7 +202,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 
@@ -224,7 +226,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 
@@ -248,7 +250,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 
@@ -271,7 +273,7 @@ class ProgramActivity : AppCompatActivity() {
 
                         val newDersAdi = i.get("dersAdi").toString()
                         val newDersTuru = i.get("dersTuru").toString()
-                        val newDersSure = i.get("dersSure").toString().toInt()
+                        val newDersSure = SchemaV2.toNum(i.get("dersSure")).toInt()
                         val newDersNumara = i.get("id").toString()
                         val newDers = Ders(newDersAdi, newDersTuru, newDersSure, newDersNumara)
 

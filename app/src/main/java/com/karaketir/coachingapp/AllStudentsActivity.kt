@@ -1,5 +1,7 @@
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.text.Editable
@@ -84,7 +86,7 @@ class AllStudentsActivity : AppCompatActivity() {
                             studentList.clear()
                             if (documents != null) {
                                 for (document in documents) {
-                                    val studentGrade = document.get("grade").toString().toInt()
+                                    val studentGrade = SchemaV2.toNum(document.get("grade")).toInt()
                                     val studentName = document.getString("nameAndSurname").orEmpty()
                                     val teacher = document.getString("teacher").orEmpty()
                                     val id = document.getString("id").orEmpty()
@@ -105,7 +107,7 @@ class AllStudentsActivity : AppCompatActivity() {
                             studentList.clear()
                             if (documents != null) {
                                 for (document in documents) {
-                                    val studentGrade = document.get("grade").toString().toInt()
+                                    val studentGrade = SchemaV2.toNum(document.get("grade")).toInt()
                                     val studentName = document.getString("nameAndSurname").orEmpty()
                                     val teacher = document.getString("teacher").orEmpty()
                                     val id = document.getString("id").orEmpty()

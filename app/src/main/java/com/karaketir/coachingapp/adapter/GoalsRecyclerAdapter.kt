@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.karaketir.coachingapp.R
 import com.karaketir.coachingapp.databinding.GoalGridRowBinding
 import com.karaketir.coachingapp.models.Goal
+import com.karaketir.coachingapp.services.SchemaV2
 import java.util.*
 import kotlin.collections.ArrayList
 
@@ -64,8 +65,6 @@ class GoalsRecyclerAdapter(
 
                 cal.add(Calendar.DAY_OF_YEAR, -7)
                 val baslangicTarihi = cal.time
-                var toplamCalisma = 0
-                var cozulenSoru = 0
 
 
                 if (personType == "Student") {
@@ -107,19 +106,17 @@ class GoalsRecyclerAdapter(
                     .document(myItem.studentOwnerID).collection("Studies")
                     .whereEqualTo("dersAdi", myItem.dersAdi)
                     .whereGreaterThan("timestamp", baslangicTarihi)
-                    .whereLessThan("timestamp", bitisTarihi).addSnapshotListener { value, _ ->
-
-                        if (value != null) {
-
-                            for (document in value) {
-
-                                toplamCalisma += document.get("toplamCalisma").toString().toInt()
-                                cozulenSoru += document.get("çözülenSoru").toString().toInt()
-
-                            }
-
+                    .whereLessThan("timestamp", bitisTarihi).get().addOnSuccessListener { value ->
+                        // One-shot read. The old snapshot listener was never removed and its totals
+                        // lived outside the callback, so every new study (or a recycled row) added the
+                        // week's minutes again and could paint another goal's numbers on this row.
+                        if (holder.adapterPosition != position) return@addOnSuccessListener
+                        var toplamCalisma = 0
+                        var cozulenSoru = 0
+                        for (document in value) {
+                            toplamCalisma += SchemaV2.toNum(document.get("toplamCalisma")).toInt()
+                            cozulenSoru += SchemaV2.toNum(document.get("çözülenSoru")).toInt()
                         }
-                        println(toplamCalisma.toString())
                         binding.haftaToplamCalisma.text =
                             "Geçen Hafta Toplam Çalışma: $toplamCalisma" + "dk"
                         if (toplamCalisma < myItem.toplamCalisma) {

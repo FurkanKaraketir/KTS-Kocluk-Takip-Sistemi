@@ -76,8 +76,41 @@ object StudyQueryHelper {
         start: Date,
         end: Date,
     ): Map<String, StudyTotals> {
+        if (DailyStatsReader.isStatsV2(db)) {
+            return DailyStatsReader.sumBySubject(DailyStatsReader.fetch(db, kurumKodu, studentId, start, end))
+        }
         val snap = studiesInRangeQuery(db, kurumKodu, studentId, start, end).get().await()
         return aggregateByDers(snap.documents)
+    }
+
+    /**
+     * Minutes/questions per student in range. v2: DailyStats (small docs, one per day);
+     * legacy: raw Studies docs.
+     */
+    suspend fun fetchTotalsByStudentIds(
+        db: FirebaseFirestore,
+        kurumKodu: String,
+        studentIds: List<String>,
+        start: Date,
+        end: Date,
+    ): Map<String, StudyTotals> {
+        if (studentIds.isEmpty()) return emptyMap()
+        val v2 = DailyStatsReader.isStatsV2(db)
+        return coroutineScope {
+            studentIds.chunked(PARALLEL_STUDENT_QUERIES).flatMap { chunk ->
+                chunk.map { studentId ->
+                    async {
+                        studentId to if (v2) {
+                            DailyStatsReader.total(DailyStatsReader.fetch(db, kurumKodu, studentId, start, end))
+                        } else {
+                            totalFromDocuments(
+                                studiesInRangeQuery(db, kurumKodu, studentId, start, end).get().await().documents,
+                            )
+                        }
+                    }
+                }.awaitAll()
+            }.toMap()
+        }
     }
 
     /** Excel export ve benzeri ekranlar için öğrenci başına Studies dokümanları (paralel). */
@@ -152,10 +185,19 @@ object StudyQueryHelper {
         studentIds: List<String>,
     ): Map<String, Int> {
         if (studentIds.isEmpty()) return emptyMap()
+        val v2 = DailyStatsReader.isStatsV2(db)
         return coroutineScope {
             studentIds.chunked(PARALLEL_STUDENT_QUERIES).flatMap { chunk ->
                 chunk.map { id ->
                     async {
+                        if (v2) {
+                            // v2: maintained by the onStudyWritten function; one doc read instead
+                            // of downloading every study the student ever logged.
+                            val student = db.collection("School").document(kurumKodu)
+                                .collection("Student").document(id).get().await()
+                            val summary = student.get("summary") as? Map<*, *>
+                            return@async id to SchemaV2.toNum(summary?.get("totalMinutes")).toInt()
+                        }
                         val snap = db.collection("School")
                             .document(kurumKodu)
                             .collection("Student")
@@ -225,11 +267,27 @@ object StudyQueryHelper {
         end: Date,
     ): Map<String, StudentRowStatus> {
         if (studentIds.isEmpty()) return emptyMap()
+        val v2 = DailyStatsReader.isStatsV2(db)
         return coroutineScope {
             studentIds.chunked(PARALLEL_STUDENT_QUERIES).flatMap { chunk ->
                 chunk.map { studentId ->
                     async {
                         val schoolRef = db.collection("School").document(kurumKodu)
+                        if (v2) {
+                            // v2: rating from the denormalized summary, presence from DailyStats.
+                            val studentDoc = schoolRef.collection("Student").document(studentId).get().await()
+                            val lastRating = (studentDoc.get("summary") as? Map<*, *>)
+                                ?.get("lastRating") as? Map<*, *>
+                            val hasStudyV2 = DailyStatsReader
+                                .fetch(db, kurumKodu, studentId, start, end, limit = 1).isNotEmpty()
+                            val reportSnapV2 = schoolRef.collection("LastReports").document(studentId).get().await()
+                            return@async studentId to StudentRowStatus(
+                                hasStudyInRange = hasStudyV2,
+                                ratingStars = lastRating?.get("stars")?.let { SchemaV2.toNum(it).toInt() },
+                                ratingDate = (lastRating?.get("at") as? com.google.firebase.Timestamp)?.toDate(),
+                                reportTimestamp = reportSnapV2.getTimestamp("timestamp")?.toDate(),
+                            )
+                        }
                         val hasStudy = schoolRef.collection("Student")
                             .document(studentId)
                             .collection("Studies")
@@ -305,10 +363,15 @@ object StudyQueryHelper {
         end: Date,
     ): List<String> {
         if (studentIds.isEmpty()) return emptyList()
+        val v2 = DailyStatsReader.isStatsV2(db)
         return coroutineScope {
             studentIds.chunked(PARALLEL_STUDENT_QUERIES).flatMap { chunk ->
                 chunk.map { id ->
                     async {
+                        if (v2) {
+                            val none = DailyStatsReader.fetch(db, kurumKodu, id, start, end, limit = 1).isEmpty()
+                            return@async if (none) id else null
+                        }
                         val snap = studiesInRangeQuery(db, kurumKodu, id, start, end)
                             .limit(1)
                             .get()

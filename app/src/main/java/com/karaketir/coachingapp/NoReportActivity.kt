@@ -2,6 +2,8 @@
 
 package com.karaketir.coachingapp
 
+import com.karaketir.coachingapp.services.SchemaV2
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentUris
@@ -153,7 +155,7 @@ class NoReportActivity : AppCompatActivity() {
                             doc.get("nameAndSurname").toString(),
                             doc.get("teacher").toString(),
                             doc.id,
-                            doc.get("grade").toString().toInt(),
+                            SchemaV2.toNum(doc.get("grade")).toInt(),
                         )
                     )
                 }

@@ -1,5 +1,6 @@
 package com.karaketir.coachingapp.adapter
 
+import com.karaketir.coachingapp.services.SchemaV2
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.view.LayoutInflater
@@ -55,16 +56,19 @@ open class DutiesRecyclerAdapter(
                 binding.dutyTurText.text = myItem.tur
                 binding.dutyDersText.text = myItem.dersAdi
 
-                if (myItem.toplamCalisma.toInt() < 0) {
-                    binding.dutyToplamCalisma.text = "0 dk"
+                val targetMinutes = myItem.targetMinutes
+                val targetQuestions = myItem.targetQuestions
+                if (targetMinutes != null && targetQuestions != null) {
+                    // Schema v2: show progress against the original goal.
+                    binding.dutyToplamCalisma.text = "${myItem.doneMinutes} / $targetMinutes dk"
+                    binding.dutyCozulenSoru.text = "${myItem.doneQuestions} / $targetQuestions Soru"
                 } else {
-                    binding.dutyToplamCalisma.text = myItem.toplamCalisma + "dk"
-                }
-
-                if (myItem.cozulenSoru.toInt() < 0) {
-                    binding.dutyCozulenSoru.text = "0 Soru"
-                } else {
-                    binding.dutyCozulenSoru.text = myItem.cozulenSoru + " Soru"
+                    val remainingMinutes = SchemaV2.toNum(myItem.toplamCalisma)
+                    val remainingQuestions = SchemaV2.toNum(myItem.cozulenSoru)
+                    binding.dutyToplamCalisma.text =
+                        if (remainingMinutes < 0) "0 dk" else myItem.toplamCalisma + "dk"
+                    binding.dutyCozulenSoru.text =
+                        if (remainingQuestions < 0) "0 Soru" else myItem.cozulenSoru + " Soru"
                 }
 
                 val date = myItem.bitisZamani.toDate()
