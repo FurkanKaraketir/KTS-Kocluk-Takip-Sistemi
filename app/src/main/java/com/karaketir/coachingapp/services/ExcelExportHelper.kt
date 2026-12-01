@@ -46,6 +46,15 @@ object ExcelExportHelper {
     fun daysBetween(start: Date, end: Date): Double =
         maxOf(((end.time - start.time) / (1000.0 * 60 * 60 * 24)) + 1, 1.0)
 
+    /** Rapor girilen farklı takvim günü sayısı (aynı gün birden fazla kayıt = 1 gün). */
+    fun countReportDays(dates: Iterable<Date>): Int {
+        val cal = java.util.Calendar.getInstance()
+        return dates.mapTo(mutableSetOf()) { date ->
+            cal.time = date
+            cal.get(java.util.Calendar.YEAR) * 1000 + cal.get(java.util.Calendar.DAY_OF_YEAR)
+        }.size
+    }
+
     fun buildFileName(prefix: String, vararg parts: String?): String {
         val suffix = SimpleDateFormat("dd_MM_yyyy_HH_mm_ss", Locale.getDefault()).format(Date())
         val middle = parts.filterNot { it.isNullOrBlank() }.joinToString("_")

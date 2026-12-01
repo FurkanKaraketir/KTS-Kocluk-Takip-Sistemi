@@ -1319,7 +1319,8 @@ class MainFragment : Fragment() {
                 "Toplam Soru Sayısı",
                 "Günlük Ortalama Soru",
                 "Toplam Çalışma Sayısı",
-                "Günlük Ortalama Çalışma Sayısı"
+                "Günlük Ortalama Çalışma Sayısı",
+                "Rapor Attığı Gün"
             )
             val infoEnd = ExcelExportHelper.writeReportInfoBlock(sheet, reportContext, headers.size)
             ExcelExportHelper.writeStyledHeaderRow(sheet, headers, headerStyle, infoEnd)
@@ -1501,6 +1502,7 @@ class MainFragment : Fragment() {
                 setCellValue(avgStudiesPerDay)
                 cellStyle = decimalStyle
             }
+            row.createCell(9).setCellValue(reportDaysOf(studies).toDouble())
         }
 
         val summaryRow = sheet.createRow(rowIndex)
@@ -1515,18 +1517,22 @@ class MainFragment : Fragment() {
         }
 
         val avgFormula = { col: String -> "AVERAGE($col${dataStartRow + 1}:$col$rowIndex)" }
-        for (i in 2..8) {
+        for (i in 2..9) {
             val cell = summaryRow.createCell(i)
             cell.cellFormula = avgFormula(('A' + i).toString())
             cell.cellStyle = summaryStyle
         }
     }
 
+    private fun reportDaysOf(studies: List<com.google.firebase.firestore.DocumentSnapshot>): Int =
+        ExcelExportHelper.countReportDays(studies.mapNotNull { it.getTimestamp("timestamp")?.toDate() })
+
     private data class LessonExcelRow(
         val student: Student,
         val byLesson: Map<String, Pair<Double, Double>>,
         val totalTime: Double,
         val totalQuestions: Double,
+        val reportDays: Int,
     )
 
     private fun writeLessonExcelRows(
@@ -1559,7 +1565,9 @@ class MainFragment : Fragment() {
             }
 
             allLessons.addAll(byLesson.keys)
-            rowsData.add(LessonExcelRow(student, byLesson, totalTime, totalQuestions))
+            rowsData.add(
+                LessonExcelRow(student, byLesson, totalTime, totalQuestions, reportDaysOf(studies))
+            )
         }
 
         val sortedLessons = allLessons.sorted()
@@ -1572,6 +1580,7 @@ class MainFragment : Fragment() {
             "Toplam Süre (saat)",
             "Toplam Soru",
             "Günlük Ortalama Soru",
+            "Rapor Attığı Gün",
         )
 
         var rowIndex = ExcelExportHelper.writeStyledHeaderRow(
@@ -1608,10 +1617,11 @@ class MainFragment : Fragment() {
                 setCellValue(rowData.totalQuestions)
                 cellStyle = decimalStyle
             }
-            row.createCell(col).apply {
+            row.createCell(col++).apply {
                 setCellValue(rowData.totalQuestions / daysBetween)
                 cellStyle = decimalStyle
             }
+            row.createCell(col).setCellValue(rowData.reportDays.toDouble())
         }
     }
 
