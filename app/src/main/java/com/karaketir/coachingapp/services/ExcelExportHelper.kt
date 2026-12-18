@@ -43,8 +43,12 @@ object ExcelExportHelper {
     fun needsLegacyStoragePermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
+    /**
+     * Aralıktaki gün sayısı. Aralıklar gece yarısından gece yarısına kurulur ve bitiş
+     * hariçtir (ör. Geçen Hafta = Pzt 00:00 → sonraki Pzt 00:00 = 7 gün), bu yüzden +1 eklenmez.
+     */
     fun daysBetween(start: Date, end: Date): Double =
-        maxOf(((end.time - start.time) / (1000.0 * 60 * 60 * 24)) + 1, 1.0)
+        maxOf(Math.round((end.time - start.time) / (1000.0 * 60 * 60 * 24)).toDouble(), 1.0)
 
     /** Rapor girilen farklı takvim günü sayısı (aynı gün birden fazla kayıt = 1 gün). */
     fun countReportDays(dates: Iterable<Date>): Int {
