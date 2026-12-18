@@ -37,4 +37,31 @@ class ExcelExportHelperTest {
     fun countReportDays_empty() {
         assertEquals(0, ExcelExportHelper.countReportDays(emptyList()))
     }
+
+    @Test
+    fun daysBetween_fullWeekIsSevenDays() {
+        val start = at(2026, Calendar.DECEMBER, 7, 0)
+        val end = at(2026, Calendar.DECEMBER, 14, 0)
+        assertEquals(7.0, ExcelExportHelper.daysBetween(start, end), 0.0)
+    }
+
+    @Test
+    fun daysBetween_singleDayIsOneDay() {
+        val start = at(2026, Calendar.DECEMBER, 17, 0)
+        val end = at(2026, Calendar.DECEMBER, 18, 0)
+        assertEquals(1.0, ExcelExportHelper.daysBetween(start, end), 0.0)
+    }
+
+    @Test
+    fun daysBetween_thirtyDays() {
+        val start = at(2026, Calendar.NOVEMBER, 18, 0)
+        val end = at(2026, Calendar.DECEMBER, 18, 0)
+        assertEquals(30.0, ExcelExportHelper.daysBetween(start, end), 0.0)
+    }
+
+    @Test
+    fun daysBetween_neverBelowOne() {
+        val day = at(2026, Calendar.DECEMBER, 18, 0)
+        assertEquals(1.0, ExcelExportHelper.daysBetween(day, day), 0.0)
+    }
 }
